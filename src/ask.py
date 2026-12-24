@@ -12,7 +12,7 @@ for c in chunks:
     if "revenue" in c["text"].lower():
         found = c
 
-prompt = f"Answer only from this text. Text: {found['text']} Question: {question}"
+prompt = f"User may ask in Malayalam or broken English. Understand intent. Answer simply in English, only from this text. If not in text, say Not found. Text: {found['text']} Question: {question}"
 r = requests.post("http://127.0.0.1:8080/v1/chat/completions",
     headers={"Authorization": "Bearer local-key"},
     json={"model": "qwen35-4b-v2", "messages": [{"role": "user", "content": prompt}]})
@@ -28,3 +28,12 @@ for w in words:
         matched = matched + 1
 score = matched / len(words) * 100
 print("Faithfulness:", round(score), "%")
+
+
+
+import json, datetime
+log = {"time": str(datetime.datetime.now()), "question": question,
+       "answer": answer, "page": found["page"], "faithfulness": round(score)}
+with open("audit_log.json", "a") as f:
+    f.write(json.dumps(log) + "\n")
+print("Saved to audit_log.json")
