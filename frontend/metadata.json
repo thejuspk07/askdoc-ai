@@ -1,0 +1,6 @@
+{
+  "name": "AskDoc AI",
+  "description": "Ask your PDF in simple English. Answers come only from your document, with page numbers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
