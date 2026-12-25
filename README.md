@@ -1,121 +1,261 @@
 # AskDoc AI
 
-**Ask your PDF. Get the page number.**
+<p align="center">
+  <h1 align="center">AskDoc AI</h1>
+  <p align="center"><strong>Ask your PDF. Get the exact page.</strong></p>
+  <p align="center">
+    A document question-answering assistant designed to make answers traceable, grounded, and easier to verify.
+  </p>
+  <p align="center">
+    <a href="https://askdoc-ai-nine.vercel.app/"><strong>Live Demo</strong></a>
+    ·
+    <a href="https://askdoc-ai-wuxb.onrender.com/health"><strong>API Health</strong></a>
+    ·
+    <a href="https://github.com/thejuspk07/askdoc-ai"><strong>Source Code</strong></a>
+  </p>
+  <p align="center">
+    <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19" />
+    <img src="https://img.shields.io/badge/TypeScript-5+-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
+    <img src="https://img.shields.io/badge/LLM-Groq%20%7C%20Gemini%20%7C%20Local-blueviolet" alt="LLM providers" />
+  </p>
+</p>
 
-AskDoc AI is a document question-answering system built for trust: every answer cites the exact source page, scores its own faithfulness to the document, and honestly says "Not found" instead of guessing. It understands Malayalam and broken-English questions, and can run fully private on a local LLM — no document ever has to leave your machine.
+---
 
-🔗 **Live demo:** https://askdoc-ai-nine.vercel.app/
-⚙️ **API:** https://askdoc-ai-wuxb.onrender.com/health
-💻 **Source:** https://github.com/thejuspk07/askdoc-ai
+## Overview
 
-> Note: the free backend sleeps when idle — the first request may take ~30–60 seconds to wake.
+AskDoc AI lets you ask questions about a PDF and receive answers grounded in the document. Instead of presenting an answer without context, it is designed to show the **source page**, a **faithfulness score**, and the retrieved text that supports the response.
 
-## Why AskDoc AI
+It also supports Malayalam and informal or imperfect English questions, voice input, multiple model providers, and a local-model option for privacy-conscious use.
 
-Most document chatbots answer confidently whether or not the answer is in the file. In finance, legal, and compliance work, a wrong answer with no source is worse than no answer. AskDoc AI is built around three guarantees:
+> **Important:** The hosted backend runs on Render's free service. If it has been idle, its first request may take around 30–60 seconds while the service wakes up.
 
-1. **Page citation** — every answer shows the source page it came from.
-2. **Faithfulness score** — the answer is checked against the retrieved text and scored (%).
-3. **Honest not-found** — if the document doesn't contain the answer, it says so.
+## Why AskDoc AI?
+
+A document assistant is only useful when you can check where its answers came from. AskDoc AI focuses on three principles:
+
+| Principle | What it means |
+|---|---|
+| **Traceable answers** | Responses include the source page number and a preview of the retrieved text. |
+| **Faithfulness check** | Responses include a score intended to indicate how closely the answer follows the retrieved context. |
+| **Honest fallback** | When the document does not provide the requested information, the assistant is designed to say **“Not found”** rather than invent an answer. |
 
 ## Features
 
-- 📄 Upload a PDF (or try the built-in sample) and ask questions in plain language
-- 🔢 Answers with **source page number** + retrieved chunk preview
-- ✅ **Faithfulness %** self-check on every answer
-- 🗣️ **Malayalam / broken-English** questions understood, answered simply in English
-- 🎙️ Voice input (Malayalam + English)
-- 🧠 **Model selector:** Local Qwen (100% private, offline) · Groq (fast cloud) · Gemini · Demo
-- 🧾 **Audit log** — every Q&A recorded with time, page, and faithfulness; downloadable
-- 📚 Five document desks: Resume, Finance, Legal, Notes, Research
-- ⚡ Performance-optimized UI: adaptive FPS matching display refresh rate (60–165 Hz), PDF parsing off the main thread, transform-only animations
+- **PDF question answering** — upload a PDF or try the available sample document.
+- **Page-level citations** — see which page supports an answer.
+- **Retrieved-context preview** — inspect the text used to generate the response.
+- **Faithfulness score** — get a score with each answer to help assess grounding.
+- **Multilingual input** — ask questions in Malayalam or informal/broken English and receive simple English answers.
+- **Voice input** — speak questions in Malayalam or English.
+- **Multiple model options** — choose from Local Qwen, Groq, Gemini, or Demo mode where available in the app.
+- **Audit history** — review previous questions and answers, including timestamps, cited pages, and scores; export the log.
+- **Document workspaces** — dedicated desks for Resume, Finance, Legal, Notes, and Research.
+- **Responsive interface** — UI performance work includes display-refresh-aware animation, background PDF parsing, and transform-based animations.
+
+## How It Works
+
+1. Upload a PDF.
+2. Extract text page by page.
+3. Split the extracted text into chunks while retaining page references.
+4. Retrieve relevant chunks using keyword-based ranking.
+5. Send the retrieved context to the selected language model.
+6. Generate an answer grounded in that context.
+7. Show the answer with its source page, retrieved-text preview, and faithfulness score.
 
 ## Architecture
 
-```
-┌─────────────────────────────┐        ┌──────────────────────────────┐
-│  Frontend (Vercel)          │  HTTPS │  Backend (Render)            │
-│  Vite + TypeScript          │ ─────► │  FastAPI (Python 3.12)       │
-│  PDF parse in Web Worker    │        │  /health · /ask · streaming  │
-│  Page-wise chunking         │        │  Groq / Gemini via env keys  │
-│  Keyword-ranked retrieval   │        └──────────────────────────────┘
-└──────────────┬──────────────┘
-               │ Local mode only
-               ▼
-┌─────────────────────────────┐
-│  Local LLM (your machine)   │
-│  Qwen 4B via llama.cpp      │
-│  http://127.0.0.1:8080      │
-└─────────────────────────────┘
+```mermaid
+flowchart TB
+    U[User uploads a PDF] --> F[React + TypeScript frontend]
+    F --> P[PDF parsing in browser]
+    P --> C[Page-aware text chunks]
+    C --> R[Keyword-ranked retrieval]
+    R --> M{Selected model}
+    M -->|Groq| API[FastAPI backend]
+    M -->|Gemini| API
+    M -->|Local Qwen| L[Local llama.cpp server]
+    M -->|Demo| D[Demo mode]
+    API --> G[Groq / Gemini API]
+    G --> A[Grounded answer]
+    L --> A
+    D --> A
+    A --> V[Faithfulness check + source details]
+    V --> O[Answer, page citation and audit entry]
 ```
 
-**How a question flows:** PDF → page-wise text extraction → chunks tagged with page numbers → keyword-ranked retrieval of the best chunk → LLM answers **only from that chunk** → faithfulness check → answer + source page + score + audit entry.
+### Deployment layout
+
+| Component | Deployment / Runtime | Responsibility |
+|---|---|---|
+| Frontend | Vercel | PDF interaction, retrieval flow, model selection, and user interface |
+| Backend API | Render | FastAPI service for hosted model requests |
+| Cloud models | Groq / Gemini | Generate responses from the supplied conversation context |
+| Local model | Your machine via llama.cpp | Run Local Qwen without sending document content to the hosted model API |
+
+The backend currently exposes a health endpoint at `/health` and a streaming chat endpoint at `/api/chat`.
 
 ## Tech Stack
 
-| Layer | Technology |
+| Area | Technologies |
 |---|---|
-| Frontend | Vite, TypeScript, vanilla CSS/JS animations |
-| Backend | FastAPI, Uvicorn, Python 3.12 |
-| PDF | pypdf (backend) / PDF.js worker (frontend) |
-| LLMs | Local Qwen 4B (llama.cpp), Groq, Gemini |
-| Hosting | Vercel (frontend), Render (backend) |
-| CLI / prototype | Python (`src/ask.py`), Streamlit (`app.py`) |
+| Frontend | React 19, TypeScript, Vite |
+| Styling and UI | Tailwind CSS, CSS animations, Lucide React |
+| Backend | Python 3.12, FastAPI, Uvicorn |
+| API and validation | HTTPX, Pydantic |
+| PDF processing | PDF.js (browser worker), pypdf |
+| Language models | Local Qwen through llama.cpp, Groq, Gemini |
+| Prototype / CLI | Streamlit, Python |
+| Deployment | Vercel, Render |
 
-## Run Locally
+## Getting Started
 
-### Backend
+### Prerequisites
+
+- Python 3.12
+- Node.js and npm
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/thejuspk07/askdoc-ai.git
+cd askdoc-ai
+```
+
+### 2. Start the backend
+
+**Windows PowerShell**
+
 ```powershell
 cd backend
 py -3.12 -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\uvicorn main:app --port 8000
-# check: http://127.0.0.1:8000/health
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### Frontend
-```powershell
+**macOS / Linux**
+
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Check the backend at:
+
+- Health: http://127.0.0.1:8000/health
+- API docs: http://127.0.0.1:8000/docs
+
+### 3. Configure the frontend
+
+Open a second terminal:
+
+```bash
 cd frontend
 npm install
-npm run dev
-# open http://localhost:3000
 ```
 
-### Local private mode (optional)
-Start a llama.cpp server with a Qwen GGUF model on port 8080, then pick **Local Qwen** in the model selector. Documents and answers never leave your machine.
+Create a `.env.local` file in the `frontend` directory and set your local backend URL:
+
+```env
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+### 4. Run the frontend
+
+```bash
+npm run dev
+```
+
+Open the local URL printed by Vite (the project dev script uses port `3000`):
+
+```text
+http://localhost:3000
+```
 
 ## Environment Variables
 
-| Where | Variable | Purpose |
-|---|---|---|
-| Render | `GROQ_API_KEY` | Groq cloud answers |
-| Render | `GEMINI_API_KEY` | Gemini cloud answers (optional) |
-| Render | `PYTHON_VERSION` | `3.12.0` |
-| Vercel | `VITE_API_URL` | Backend URL, e.g. `https://askdoc-ai-wuxb.onrender.com` |
+Configure secrets in the environment where the backend is deployed. Do not commit API keys to Git.
 
-API keys live only in server environment variables — never in code, never in the frontend bundle. Users can also enter their own key in the UI; it is stored only in their browser.
+| Variable | Used by | Description |
+|---|---|---|
+| `GROQ_API_KEY` | Backend | Enables Groq-powered responses. |
+| `GEMINI_API_KEY` | Backend | Optional key for Gemini-powered responses. |
+| `ALLOWED_ORIGINS` | Backend | Comma-separated list of frontend origins allowed by CORS. |
+| `ALLOWED_ORIGIN_REGEX` | Backend | Optional regular expression for allowed origins. |
+| `PYTHON_VERSION` | Render | Python runtime version; the deployment blueprint specifies 3.12.8. |
+| `VITE_API_URL` | Frontend | Base URL of the backend API, for example `http://127.0.0.1:8000`. |
+
+The frontend's `VITE_` variables are bundled into the client build, so **never put private API keys in them**. Keep provider secrets on the backend. If you enter a personal key through an in-app option, review the app's key-storage behavior before using it.
+
+## Local Model Mode (Optional)
+
+To use Local Qwen:
+
+1. Install and start a [llama.cpp](https://github.com/ggml-org/llama.cpp) server.
+2. Load a compatible Qwen GGUF model.
+3. Configure the local server using the app's Local Qwen option.
+4. Select **Local Qwen** in AskDoc AI.
+
+When the local model path is configured correctly, document questions can be processed on your own machine rather than sent to a hosted model provider. The local model and server must be running for this mode to work.
 
 ## Project Structure
 
-```
+```text
 askdoc-ai/
-├── frontend/          # Vite UI (deployed on Vercel)
-├── backend/           # FastAPI service (deployed on Render)
-├── src/               # Python core: read_pdf, chunk, ask
-├── eval/              # Evaluation set
-├── app.py             # Streamlit prototype
-├── render.yaml        # Render blueprint
-└── requirements.txt
+├── backend/             # FastAPI backend
+├── frontend/            # React + TypeScript application
+├── src/                 # Python document QA modules
+├── data/                # Project data and sample resources
+├── eval/                # Evaluation resources
+├── app.py               # Streamlit prototype
+├── day01_python.py      # Python practice file
+├── render.yaml          # Render deployment configuration
+├── requirements.txt     # Root Python dependencies
+└── README.md
+```
+
+## Development Checks
+
+From the `frontend` directory:
+
+```bash
+npm run lint
+npm run build
 ```
 
 ## Roadmap
 
-- [ ] Embedding-based semantic retrieval alongside keyword ranking
-- [ ] Multi-PDF packs with cross-document citations
-- [ ] Full automated eval accuracy reporting
-- [ ] Docker image for one-command local run
+- [ ] Add embedding-based semantic retrieval alongside keyword ranking.
+- [ ] Support multi-PDF collections with cross-document citations.
+- [ ] Publish automated evaluation results for answer accuracy and faithfulness.
+- [ ] Add a Docker image for a one-command local setup.
+
+## Contributing
+
+Suggestions, bug reports, and improvements are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Make your changes and test them.
+4. Open a pull request with a clear description.
 
 ## Author
 
-**Thejus PK** — B.Tech AI & Data Science, Vimal Jyothi Engineering College
-GitHub: [@thejuspk07](https://github.com/thejuspk07)
+**Thejus PK**  
+B.Tech — Artificial Intelligence and Data Science  
+Vimal Jyothi Engineering College
+
+- GitHub: [@thejuspk07](https://github.com/thejuspk07)
+- Project: [AskDoc AI](https://github.com/thejuspk07/askdoc-ai)
+
+---
+
+<p align="center">
+  <strong>Ask better questions. Get answers you can verify.</strong>
+</p>
