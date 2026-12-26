@@ -64,6 +64,28 @@ A document assistant is only useful when you can check where its answers came fr
 6. Generate an answer grounded in that context.
 7. Show the answer with its source page, retrieved-text preview, and faithfulness score.
 
+## RAG Pipeline (Retrieval-Augmented Generation)
+
+AskDoc AI follows a **retrieval-augmented generation (RAG)** approach. It retrieves relevant passages from the uploaded PDF and supplies those passages as context to a language model before the model generates an answer. This helps keep responses grounded in the document and makes them easier to verify.
+
+The current retrieval approach is **keyword-based (lexical) retrieval** over page-aware text chunks. It is a lightweight form of RAG; it does not currently require a vector database or embedding-based similarity search. Embedding-based semantic retrieval is listed as a future improvement in the roadmap.
+
+```text
+PDF document
+    ↓
+Text extraction (page by page)
+    ↓
+Page-aware chunking
+    ↓
+Keyword-based retrieval of relevant chunks
+    ↓
+Retrieved context + user question
+    ↓
+LLM response generation
+    ↓
+Answer with source page and faithfulness score
+```
+
 ## Architecture
 
 ```mermaid
